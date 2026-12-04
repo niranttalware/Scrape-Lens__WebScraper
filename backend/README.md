@@ -85,10 +85,8 @@ npm run dev
 
 ---
 
-## 🔒 Default Credentials
-When running locally, use the following to log in:
-- **Username:** `admin`
-- **Password:** `admin`
+## 🔒 Authentication
+There are no default credentials. Create an account from the sign-up screen the first time you run the app.
 
 ## 📁 Project Structure
 
