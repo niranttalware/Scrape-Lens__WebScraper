@@ -4,19 +4,19 @@ make_admin.py — Manage admin accounts. Run it yourself; nothing is stored in t
 Run from the backend folder, with the virtual environment active.
 
   Create / promote an admin (asks for the password, so it never appears on screen or in history):
-      python scripts/make_admin.py sladmin@gmail.com
+      python scripts/make_admin.py admin@example.com
 
   Create the new admin AND remove admin access from the old one in one step:
-      python scripts/make_admin.py sladmin@gmail.com --revoke wsadmin@gmail.com
+      python scripts/make_admin.py admin@example.com --revoke old-admin@example.com
 
   Only remove admin access from an account (it stays a normal user):
-      python scripts/make_admin.py --revoke wsadmin@gmail.com
+      python scripts/make_admin.py --revoke old-admin@example.com
 
   Delete an account completely (and its history). Asks you to type the email to confirm:
-      python scripts/make_admin.py --delete Test@gmail.com
+      python scripts/make_admin.py --delete someone@example.com
 
   Change an existing account's password while promoting it:
-      python scripts/make_admin.py sladmin@gmail.com --password "NewPassword"
+      python scripts/make_admin.py admin@example.com --password "NewPassword"
 
 To work on your LIVE database, set PG_DSN to the live connection string first:
       set "PG_DSN=postgresql://user:password@host/dbname?sslmode=require"      (Windows cmd, keep the quotes)

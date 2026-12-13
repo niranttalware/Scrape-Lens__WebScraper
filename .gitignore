@@ -37,3 +37,9 @@ backend/fix_zip.py
 backend/fix_zip_names.py
 backend/test_zip.py
 scraper-ui/fix.py
+
+# ── Private guides (kept on this computer only, never published) ─────────────
+SETUP_GUIDE.md
+**/SETUP_GUIDE.md
+DEPLOYMENT_GUIDE.md
+DOCUMENTATION.md
