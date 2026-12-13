@@ -126,7 +126,9 @@ def load_history(user_id=None):
     if conn is not None:
         try:
             sql = """
-                SELECT * FROM scrape_history
+                SELECT job_id, user_id, name, safe_name, mode, job_type, urls,
+                       scraped_at, stats, zip_path, saved_at
+                FROM scrape_history
                 WHERE user_id = %s OR user_id IS NULL
                 ORDER BY saved_at DESC
                 LIMIT 100;

@@ -10,7 +10,7 @@ def create_user(email, full_name, password):
     
     password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
     try:
-        sql = "INSERT INTO users (email, full_name, password_hash) VALUES (%s, %s, %s) RETURNING id, email, full_name, created_at;"
+        sql = "INSERT INTO users (email, full_name, password_hash) VALUES (%s, %s, %s) RETURNING id, email, full_name, created_at, is_admin;"
         with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
             cur.execute(sql, (email, full_name, password_hash))
             row = cur.fetchone()
@@ -49,7 +49,7 @@ def get_user_by_id(user_id):
         return None
         
     try:
-        sql = "SELECT id, email, full_name, created_at FROM users WHERE id = %s LIMIT 1;"
+        sql = "SELECT id, email, full_name, created_at, is_admin FROM users WHERE id = %s LIMIT 1;"
         with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
             cur.execute(sql, (user_id,))
             row = cur.fetchone()

@@ -1,5 +1,5 @@
 /**
- * api/client.js — Central API client for the Web Scraper frontend.
+ * api/client.js — Central API client for the ScrapeLens frontend.
  *
  * All fetch() calls go through here. This makes it easy to:
  *  - Change the base URL in one place (e.g. when deploying to production)
@@ -57,8 +57,35 @@ export const getDownloadUrlsUrl = (jobId) => {
 export const getHistory = () =>
   request('/api/history');
 
+// Developer formats (JSON / HTML) of one page, read from the job's ZIP on demand.
+export const getPageFile = (jobId, path, format) =>
+  request(`/api/history/${jobId}/file?format=${encodeURIComponent(format)}&path=${encodeURIComponent(path)}`);
+
 export const getHistoryPreview = (jobId) =>
   request(`/api/history/${jobId}/preview`);
 
 export const deleteHistoryEntry = (jobId) =>
   request(`/api/history/${jobId}`, { method: 'DELETE' });
+
+// ── Admin (only works for admin accounts; the server enforces this) ─────────
+
+async function adminGet(path, params = {}) {
+  const query = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join('&');
+  const res = await request(`/api/admin/${path}${query ? `?${query}` : ''}`);
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    try { message = (await res.json()).error || message; } catch { /* not JSON */ }
+    throw new Error(message);
+  }
+  return res.json();
+}
+
+export const getAdminOverview = () => adminGet('overview');
+export const getAdminUsers = (params) => adminGet('users', params);
+export const getAdminUser = (id) => adminGet(`users/${id}`);
+export const getAdminActivity = (params) => adminGet('activity', params);
+export const getAdminJobs = (params) => adminGet('jobs', params);
+export const getAdminWebsites = (params) => adminGet('websites', params);

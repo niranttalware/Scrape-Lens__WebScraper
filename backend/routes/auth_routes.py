@@ -3,6 +3,7 @@ import datetime
 from flask import Blueprint, request, jsonify
 from config import Config
 from db.user_repo import create_user, verify_user
+from db.activity_repo import log_event
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -28,6 +29,7 @@ def register():
     if not user:
         return jsonify({'error': 'Email already exists'}), 409
         
+    log_event('register', user_id=user['id'], email=user['email'], req=request)
     token = generate_token(user['id'])
     return jsonify({'message': 'User registered successfully', 'token': token, 'user': user}), 201
 
@@ -42,8 +44,10 @@ def login():
         
     user = verify_user(email, password)
     if not user:
+        log_event('login_failed', email=str(email)[:200], req=request)
         return jsonify({'error': 'Invalid email or password'}), 401
-        
+
+    log_event('login', user_id=user['id'], email=user['email'], req=request)
     token = generate_token(user['id'])
     return jsonify({'message': 'Login successful', 'token': token, 'user': user}), 200
 

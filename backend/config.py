@@ -8,7 +8,7 @@ class Config:
     # PostgreSQL connection settings
     PG_HOST     = os.getenv('PG_HOST', 'localhost')
     PG_PORT     = os.getenv('PG_PORT', '5432')
-    PG_DB       = os.getenv('PG_DB', 'web_scraper')
+    PG_DB       = os.getenv('PG_DB', 'scrape_lens')
     PG_USER     = os.getenv('PG_USER', 'postgres')
     PG_PASSWORD = os.getenv('PG_PASSWORD', 'postgres')
     # Full DSN (optional — overrides individual settings if set)

@@ -4,7 +4,7 @@ scrape_routes.py — Routes for starting, monitoring, stopping, and continuing s
 
 import threading
 from flask import Blueprint, request, jsonify
-from services.job_manager import jobs, create_job, background_scrape, background_scrape_data
+from services.job_manager import jobs, create_job, background_scrape, background_scrape_data, track
 from middleware import token_required
 
 scrape_bp = Blueprint('scrape', __name__)
@@ -24,6 +24,8 @@ def scrape(current_user):
         return jsonify({'error': 'URLs and Website Name are required'}), 400
 
     job_id, safe_name, job_dir, zip_path = create_job(name, mode, input_urls, current_user['id'], job_type_param, job_id_param)
+
+    track(job_id, 'job_started', {'url_count': len(input_urls) if isinstance(input_urls, list) else 1})
 
     thread = threading.Thread(
         target=background_scrape,
@@ -62,6 +64,7 @@ def stop(current_user, job_id):
         job['status'] = 'stopped'
         job['phase'] = 'Stopped by user'
         job['logs'].append('--- Job was stopped by user ---')
+        track(job_id, 'job_stopped')
 
         process = job.get('process')
         if process and process.poll() is None:
@@ -94,6 +97,7 @@ def continue_scrape(current_user, job_id):
     # If the user continues scraping data, it transitions from a URL Discovery into a Full Scrape
     if job.get('job_type') == 'url_only':
         job['job_type'] = 'full_scrape'
+    track(job_id, 'job_continued')
 
     thread = threading.Thread(
         target=background_scrape_data,

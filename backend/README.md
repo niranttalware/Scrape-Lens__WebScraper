@@ -1,4 +1,4 @@
-# Web Scraper Platform
+# ScrapeLens
 
 A full-stack, real-time web scraping platform featuring a modern React frontend and a powerful Python backend using Playwright. 
 
@@ -91,7 +91,7 @@ There are no default credentials. Create an account from the sign-up screen the 
 ## 📁 Project Structure
 
 ```
-Web_Scripping/
+ScrapeLens/
 ├── backend/
 │   ├── app.py                 # Main Flask application & routes
 │   ├── services/

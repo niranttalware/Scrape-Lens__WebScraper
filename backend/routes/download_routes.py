@@ -50,11 +50,13 @@ def download(current_user, job_id):
         zip_path = entry.get('zip_path')
         safe_name = entry.get('safe_name', 'download')
 
+    # ZIP files are temporary (see ZIP_TTL_HOURS in job_manager). Once expired they are gone;
+    # the readable text and the Excel report are still available from the database.
     if not zip_path or not os.path.exists(zip_path):
-        return jsonify({'error': 'ZIP file not found. It may have been cleaned up.'}), 404
-
-    # We no longer delete the ZIP after 30 seconds because large downloads
-    # will be truncated, causing ZIP corruption. (Cleanup should be handled separately).
+        return jsonify({
+            'error': 'This ZIP has expired. Re-run the job to create a new one.',
+            'code': 'zip_expired',
+        }), 410
 
     return send_file(zip_path, as_attachment=True, download_name=f'{safe_name}.zip')
 
