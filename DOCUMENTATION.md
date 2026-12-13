@@ -1,7 +1,7 @@
-# Winjit Web Scraper
+# ScrapeLens
 
 ## Overview
-**Winjit Web Scraper** is a powerful, full-stack web scraping platform designed to intelligently crawl websites, extract structured data, and provide a beautiful, user-friendly interface to manage and inspect your scraping jobs. 
+**ScrapeLens** is a powerful, full-stack web scraping platform designed to intelligently crawl websites, extract structured data, and provide a beautiful, user-friendly interface to manage and inspect your scraping jobs. 
 
 It is built to handle both simple targeted scraping and deep, site-wide crawls, extracting data into clean formats (like Markdown) that are perfect for human reading, archival, or feeding into AI/LLM pipelines.
 

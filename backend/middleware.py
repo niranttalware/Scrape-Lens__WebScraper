@@ -33,3 +33,15 @@ def token_required(f):
         return f(current_user, *args, **kwargs)
         
     return decorated
+
+
+def admin_required(f):
+    """Like token_required, but the user must also be an admin. Checked on the server on every call."""
+    @token_required
+    @wraps(f)
+    def decorated(current_user, *args, **kwargs):
+        if not current_user.get('is_admin'):
+            return jsonify({'error': 'Not allowed'}), 403
+        return f(current_user, *args, **kwargs)
+
+    return decorated

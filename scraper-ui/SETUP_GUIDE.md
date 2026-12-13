@@ -1,6 +1,6 @@
-# Web Scraper Platform - Setup Guide
+# ScrapeLens - Setup Guide
 
-Follow this guide to easily set up and run the Web Scraper application on any new laptop or computer.
+Follow this guide to easily set up and run the ScrapeLens application on any new laptop or computer.
 
 ---
 
@@ -22,7 +22,7 @@ Once PostgreSQL is installed:
 2. Enter your master password.
 3. On the left sidebar, expand **Servers** -> **PostgreSQL**.
 4. Right-click on **Databases**, select **Create** -> **Database...**
-5. Name the database exactly: **`web_scraper`**
+5. Name the database exactly: **`scrape_lens`**
 6. Click **Save**.
 
 ---
@@ -31,7 +31,7 @@ Once PostgreSQL is installed:
 
 1. Open your terminal or command prompt and navigate to the `backend` folder:
    ```powershell
-   cd path\to\Web-Scraper\backend
+   cd path\to\ScrapeLens\backend
    ```
 
 2. **Configure Environment Variables**:
@@ -39,7 +39,7 @@ Once PostgreSQL is installed:
    ```env
    PG_HOST=localhost
    PG_PORT=5432
-   PG_DB=web_scraper
+   PG_DB=scrape_lens
    PG_USER=postgres
    PG_PASSWORD=postgres   # Change this if you used a different password during PostgreSQL install
    SECRET_KEY=my-super-secret-jwt-key
@@ -61,7 +61,7 @@ Once PostgreSQL is installed:
    ```powershell
    python app.py
    ```
-   *The backend automatically runs all database migrations and creates the default user account (`Test@gmail.com` / `Test@123`).*
+   *The backend automatically creates and updates the database tables. There is no default login: you create your own account in the next step.*
 
 ---
 
@@ -69,7 +69,7 @@ Once PostgreSQL is installed:
 
 1. Open a **new** terminal and navigate to the `scraper-ui` folder:
    ```powershell
-   cd path\to\Web-Scraper\scraper-ui
+   cd path\to\ScrapeLens\scraper-ui
    ```
 
 2. **Install Node Dependencies**:
@@ -87,8 +87,9 @@ Once PostgreSQL is installed:
 ## 🎉 5. Login & Verification
 Open your browser at `http://localhost:5173`.
 
-1. **Log in with Default User**:
-   - **Email**: `Test@gmail.com`
-   - **Password**: `Test@123`
-2. **Or Click Register** to create any new user account.
-3. Your application is now fully running and ready to scrape!
+1. Click **Create account** and register with your own email and a password.
+2. Sign in. You can now scrape websites.
+3. ScrapeLens is now running and ready to scrape!
+
+> **Admin panel (optional):** to see who uses your app, create an admin account with  
+> `python scripts/make_admin.py your-admin@email.com` (run from the `backend` folder). Admin accounts only see the admin side.

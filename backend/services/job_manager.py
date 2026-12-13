@@ -12,6 +12,7 @@ import subprocess
 import threading
 import zipfile
 import json
+import time
 from datetime import datetime
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -21,6 +22,52 @@ WEB_SCRAPER_SCRIPT = os.path.join(BASE_DIR, 'script', 'web_scraper.py')
 
 # In-memory store for active scraping jobs (keyed by job_id)
 jobs = {}
+
+# ZIP files are kept on the server's disk only temporarily. After this many hours they are
+# deleted automatically; the readable text and the Excel report stay available from the database.
+ZIP_TTL_HOURS = float(os.getenv('ZIP_TTL_HOURS', '24'))
+
+# Limits for the page text kept in the database (full text, but not unbounded).
+MAX_PAGE_TEXT_CHARS = 200_000      # per page
+MAX_TOTAL_TEXT_CHARS = 8_000_000   # per job
+
+
+def zips_dir():
+    return os.path.join(os.path.expanduser('~'), '.webscraper', 'zips')
+
+
+def cleanup_expired_zips():
+    """Delete ZIP files older than ZIP_TTL_HOURS. Safe to call often."""
+    folder = zips_dir()
+    if not os.path.isdir(folder):
+        return 0
+    cutoff = time.time() - ZIP_TTL_HOURS * 3600
+    removed = 0
+    for name in os.listdir(folder):
+        path = os.path.join(folder, name)
+        try:
+            if name.lower().endswith('.zip') and os.path.isfile(path) and os.path.getmtime(path) < cutoff:
+                os.remove(path)
+                removed += 1
+        except OSError:
+            pass
+    return removed
+
+
+def track(job_id, event, extra=None):
+    """Record a job event in the admin activity log. Never raises."""
+    try:
+        from db.activity_repo import log_event
+        job = jobs.get(job_id) or {}
+        urls = job.get('input_urls')
+        target = urls[0] if isinstance(urls, list) and urls else (urls if isinstance(urls, str) else None)
+        details = {'name': job.get('name'), 'mode': job.get('mode'), 'job_type': job.get('job_type')}
+        if job.get('started_at'):
+            details['duration_s'] = int(time.time() - job['started_at'])
+        details.update(extra or {})
+        log_event(event, user_id=job.get('user_id'), job_id=job_id, target=target, details=details)
+    except Exception as e:  # noqa: BLE001
+        print(f"[Activity] track failed: {e}")
 
 
 def cleanup_job_dir(job_dir):
@@ -118,38 +165,31 @@ def background_scrape_data(job_id, mode, input_urls, name, safe_name, job_dir, z
             except Exception:
                 pass
 
+        # Keep the FULL readable text of every page (markdown only) so the preview is complete and
+        # survives after the ZIP expires. JSON/HTML are read on demand from the ZIP instead.
         pages_dir = os.path.join(target_folder, 'pages')
+        total_chars = 0
+        omitted_pages = 0
         if os.path.exists(pages_dir):
             for root, dirs, files in os.walk(pages_dir):
-                if 'structure.json' in files:
-                    rel_path = os.path.relpath(root, pages_dir).replace('\\', '/')
-                    page_data = {}
+                if 'content.md' not in files:
+                    continue
+                rel_path = os.path.relpath(root, pages_dir).replace('\\', '/')
+                try:
+                    with open(os.path.join(root, 'content.md'), 'r', encoding='utf-8') as f:
+                        text = f.read(MAX_PAGE_TEXT_CHARS + 1)
+                except Exception:
+                    continue
+                if len(text) > MAX_PAGE_TEXT_CHARS:
+                    text = text[:MAX_PAGE_TEXT_CHARS]
+                if total_chars + len(text) > MAX_TOTAL_TEXT_CHARS:
+                    omitted_pages += 1
+                    continue
+                total_chars += len(text)
+                preview_data[rel_path] = {'md': text}
 
-                    try:
-                        with open(os.path.join(root, 'structure.json'), 'r', encoding='utf-8') as f:
-                            jdata = json.load(f)
-                            if 'sections' in jdata:
-                                jdata['sections'] = jdata['sections'][:2]
-                            page_data['json'] = json.dumps(jdata, indent=2)
-                    except Exception:
-                        pass
-
-                    if 'content.md' in files:
-                        try:
-                            with open(os.path.join(root, 'content.md'), 'r', encoding='utf-8') as f:
-                                page_data['md'] = ''.join(f.readlines()[:40]) + '\n\n... (truncated for preview)'
-                        except Exception:
-                            pass
-
-                    if 'content.html' in files:
-                        try:
-                            with open(os.path.join(root, 'content.html'), 'r', encoding='utf-8') as f:
-                                page_data['html'] = ''.join(f.readlines()[:40]) + '\n\n... (truncated for preview)'
-                        except Exception:
-                            pass
-
-                    if page_data:
-                        preview_data[rel_path] = page_data
+        if omitted_pages:
+            jobs[job_id]['stats']['preview_omitted'] = omitted_pages
 
         # Recalculate working and failed URLs from Phase 2 results
         failed_urls_list = []
@@ -233,12 +273,16 @@ def background_scrape_data(job_id, mode, input_urls, name, safe_name, job_dir, z
             'preview_data': jobs[job_id].get('preview_data', {}),
         }
         save_history_entry(history_entry)
+        stats = jobs[job_id].get('stats', {})
+        track(job_id, 'job_completed', {'pages': stats.get('scraped', 0), 'images': stats.get('images', 0),
+                                        'urls': len(final_urls)})
 
     except Exception as e:
         if jobs[job_id]['status'] != 'stopped':
             jobs[job_id]['status'] = 'error'
             jobs[job_id]['error'] = str(e)
             jobs[job_id]['logs'].append(f'ERROR: {str(e)}')
+            track(job_id, 'job_failed', {'error': str(e)[:300]})
     finally:
         cleanup_job_dir(job_dir)
 
@@ -328,6 +372,11 @@ def background_scrape(job_id, mode, input_urls, name, safe_name, job_dir, zip_pa
                     'preview_data': jobs[job_id]['preview_data'],
                 }
                 save_history_entry(history_entry)
+                track(job_id, 'discovery_completed', {
+                    'total_discovered': jobs[job_id]['stats'].get('total_discovered', 0),
+                    'working': jobs[job_id]['stats'].get('working_count', 0),
+                    'failed': jobs[job_id]['stats'].get('failed_count', 0),
+                })
                 # -------------------------------------------------------------
     
                 return  # Wait for /api/continue_scrape
@@ -348,6 +397,7 @@ def background_scrape(job_id, mode, input_urls, name, safe_name, job_dir, zip_pa
             jobs[job_id]['status'] = 'error'
             jobs[job_id]['error'] = str(e)
             jobs[job_id]['logs'].append(f'ERROR: {str(e)}')
+            track(job_id, 'job_failed', {'error': str(e)[:300]})
         cleanup_job_dir(job_dir)
 
 
@@ -361,6 +411,7 @@ def create_job(name, mode, input_urls, user_id=None, job_type_param=None, job_id
     
     downloads_dir = os.path.join(app_data_dir, 'zips')
     os.makedirs(downloads_dir, exist_ok=True)
+    cleanup_expired_zips()
     zip_path = os.path.join(downloads_dir, f'{safe_name}_{job_id[:4]}.zip')
 
     jobs[job_id] = {
@@ -378,6 +429,7 @@ def create_job(name, mode, input_urls, user_id=None, job_type_param=None, job_id
         'name': name,
         'job_dir': job_dir,
         'user_id': user_id,
+        'started_at': time.time(),
         'job_type': job_type_param or ('full_scrape' if mode == 'full' else 'targeted'),
     }
     return job_id, safe_name, job_dir, zip_path
