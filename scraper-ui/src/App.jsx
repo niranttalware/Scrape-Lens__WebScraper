@@ -15,6 +15,12 @@ import AuthScreen from './components/AuthScreen';
 import LandingPage from './components/LandingPage';
 import { getToken, setToken, getUser, validateToken } from './api/auth';
 
+const QUICK_START_STEPS = [
+  ['Configure', 'Pick a mode, name the job and add a URL.'],
+  ['Review', 'Check working and broken URLs.'],
+  ['Download', 'Get a ZIP or an Excel report.'],
+];
+
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(!!getToken());
   const [showAuthScreen, setShowAuthScreen] = useState(false);
@@ -1218,11 +1224,7 @@ function App() {
               <h2 id="quick-start-heading" className="px-1 mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Quick start</h2>
               <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3.5">
                 <ol className="space-y-3">
-                  {[
-                    ['Configure', 'Pick a mode, name the job and add a URL.'],
-                    ['Review', 'Check working and broken URLs.'],
-                    ['Download', 'Get a ZIP or an Excel report.'],
-                  ].map(([title, text], i) => (
+                  {QUICK_START_STEPS.map(([title, text], i) => (
                     <li key={title} className="flex gap-3">
                       <span className="w-5 h-5 mt-px rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold flex items-center justify-center shrink-0 tabular-nums">{i + 1}</span>
                       <div className="min-w-0">
@@ -1286,13 +1288,13 @@ function App() {
               </button>
 
               {isBusy && (
-                <button onClick={handleStop} className="btn btn-danger">
+                <button onClick={handleStop} className="btn btn-danger" aria-label="Stop job" title="Stop job">
                   <StopCircle className="w-4 h-4" />
                   <span className="hidden sm:inline">Stop job</span>
                 </button>
               )}
               {(status === 'completed' || status === 'error' || status === 'stopped') && (
-                <button onClick={resetState} className="btn btn-primary">
+                <button onClick={resetState} className="btn btn-primary" aria-label="New scrape" title="New scrape">
                   <Plus className="w-4 h-4" />
                   <span className="hidden sm:inline">New scrape</span>
                 </button>
@@ -1552,17 +1554,40 @@ function App() {
       <main className={`flex-1 min-h-0 w-full max-w-[1680px] mx-auto p-4 lg:p-5 flex flex-col gap-4 overflow-y-auto lg:overflow-hidden scroll-thin ${adminActive ? 'hidden' : ''}`}>
 
         {/* Metrics */}
-        <section className="grid grid-cols-2 gap-3 sm:gap-4 shrink-0 lg:hidden" aria-label="Job metrics (compact)">
-          <MetricCard icon={Activity} label="Status" value={<StatusPill status={status} meta={statusMeta} large />} hint={phase || (status === 'idle' ? 'Waiting for a job' : '—')} />
-          <MetricCard icon={FileText} label="Pages scraped" value={stats.total > 0 ? <>{stats.scraped}<span className="text-zinc-400 dark:text-zinc-500 font-medium text-base"> / {stats.total}</span></> : '—'} hint={stats.total > 0 ? `${progressPct}% complete` : 'No pages yet'} />
-          <MetricCard icon={ImageIcon} label="Images downloaded" value={stats.images || 0} hint="Across all pages" />
-          <MetricCard
-            icon={Network}
-            label="URLs discovered"
-            value={urlsFound ?? '—'}
-            hint={stats.failed_count ? `${stats.failed_count} broken link${stats.failed_count === 1 ? '' : 's'}` : (urlsFound != null ? 'No broken links' : 'Run a discovery')}
-          />
-        </section>
+        {/* Small screens (no sidebar): Quick start until a job starts, then the live stats */}
+        {status === 'idle' ? (
+          <section className="card p-4 shrink-0 lg:hidden" aria-labelledby="quick-start-compact-heading">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="quick-start-compact-heading" className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Quick start</h2>
+              <button onClick={openHistoryVault} className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+                <History className="w-3.5 h-3.5" aria-hidden="true" /> Job history
+              </button>
+            </div>
+            <ol className="mt-3 grid gap-3 sm:grid-cols-3">
+              {QUICK_START_STEPS.map(([title, text], i) => (
+                <li key={title} className="flex gap-3">
+                  <span className="w-5 h-5 mt-px rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold flex items-center justify-center shrink-0 tabular-nums">{i + 1}</span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">{title}</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-snug">{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : (
+          <section className="grid grid-cols-2 gap-3 sm:gap-4 shrink-0 lg:hidden" aria-label="Job metrics (compact)">
+            <MetricCard icon={Activity} label="Status" value={<StatusPill status={status} meta={statusMeta} large />} hint={phase || (status === 'idle' ? 'Waiting for a job' : '—')} />
+            <MetricCard icon={FileText} label="Pages scraped" value={stats.total > 0 ? <>{stats.scraped}<span className="text-zinc-400 dark:text-zinc-500 font-medium text-base"> / {stats.total}</span></> : '—'} hint={stats.total > 0 ? `${progressPct}% complete` : 'No pages yet'} />
+            <MetricCard icon={ImageIcon} label="Images downloaded" value={stats.images || 0} hint="Across all pages" />
+            <MetricCard
+              icon={Network}
+              label="URLs discovered"
+              value={urlsFound ?? '—'}
+              hint={stats.failed_count ? `${stats.failed_count} broken link${stats.failed_count === 1 ? '' : 's'}` : (urlsFound != null ? 'No broken links' : 'Run a discovery')}
+            />
+          </section>
+        )}
 
         <div className="shrink-0 lg:shrink lg:flex-1 lg:min-h-0 flex flex-col lg:flex-row gap-4 lg:gap-5">
 
