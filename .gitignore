@@ -43,3 +43,7 @@ SETUP_GUIDE.md
 **/SETUP_GUIDE.md
 DEPLOYMENT_GUIDE.md
 DOCUMENTATION.md
+
+# ── Old local data files (contain real job data, never published) ─────────────
+backend/history.json
+scraper-ui/scraping_report.md
